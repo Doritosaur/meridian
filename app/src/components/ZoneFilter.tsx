@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 
 // Major geographical zones with their approximate bounding boxes
-const ZONES = [
+export const ZONES = [
     { id: 'north-america', name: 'North America', lng: -100, lat: 40, zoom: 3 },
     { id: 'south-america', name: 'South America', lng: -60, lat: -15, zoom: 3 },
     { id: 'europe', name: 'Europe', lng: 10, lat: 50, zoom: 4 },
@@ -47,7 +47,7 @@ export function ZoneFilter({ onSelectZone }: ZoneFilterProps) {
                     variant="outline"
                     className={`
                         h-7 text-xs px-3 font-mono
-                        border-primary/50 text-primary/50 bg-black/80 backdrop-blur-md hover:bg-primary/10 hover:text-primary
+                        border-primary/50 text-primary/65 bg-black/80 backdrop-blur-md hover:bg-primary/10 hover:text-primary
                         data-[state=open]:bg-primary/10 data-[state=open]:text-primary
                         ${selectedZone ? 'bg-primary/20 shadow-[0_0_10px_rgba(0,255,159,0.3)]' : ''}
                     `}

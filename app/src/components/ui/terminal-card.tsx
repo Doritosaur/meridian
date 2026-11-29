@@ -15,7 +15,7 @@ export function TerminalCard({ title = "MERIDIAN_NODE", subTitle = "SHELL", chil
             <div className="border-b-2 border-primary bg-primary/10 p-2 flex items-center justify-between select-none">
                 <div className="flex items-center gap-2 text-xs font-bold text-primary">
                     <Terminal className="w-4 h-4" />
-                    <span>{title} // {subTitle}</span>
+                    <span>{title} {"//"} {subTitle}</span>
                 </div>
                 <div className="flex gap-1">
                     <div className="w-3 h-3 bg-primary opacity-20"></div>

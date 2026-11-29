@@ -33,7 +33,7 @@ export function WhaleFeedPopover() {
                     <button
                         className={`p-2 transition relative ${isSignalOpen
                             ? "text-primary bg-primary/10"
-                            : "text-primary/50 hover:text-primary hover:bg-primary/10"
+                            : "text-primary/65 hover:text-primary hover:bg-primary/10"
                             }`}
                         title="Signal Alerts"
                     >
@@ -56,7 +56,7 @@ export function WhaleFeedPopover() {
 
             {/* Notification Icon */}
             <button
-                className="p-2 text-primary/50 hover:text-primary hover:bg-primary/10 transition relative"
+                className="p-2 text-primary/65 hover:text-primary hover:bg-primary/10 transition relative"
                 title="Notifications"
             >
                 <Bell className="w-5 h-5" />
@@ -71,7 +71,7 @@ export function WhaleFeedPopover() {
                     <button
                         className={`p-2 transition relative ${isOpen
                             ? "text-primary bg-primary/10"
-                            : "text-primary/50 hover:text-primary hover:bg-primary/10"
+                            : "text-primary/65 hover:text-primary hover:bg-primary/10"
                             }`}
                         title="Whale Feed"
                     >
@@ -103,7 +103,7 @@ export function WhaleFeedPopover() {
                                 </div>
                                 <button
                                     onClick={() => setIsOpen(false)}
-                                    className="text-primary/50 hover:text-primary transition"
+                                    className="text-primary/65 hover:text-primary transition"
                                 >
                                     <X className="w-4 h-4" />
                                 </button>
@@ -111,7 +111,7 @@ export function WhaleFeedPopover() {
                         </div>
                         {/* Threshold Control */}
                         <div className="flex items-center gap-2">
-                            <span className="text-[10px] text-primary/50 font-mono">MIN_$:</span>
+                            <span className="text-[10px] text-primary/65 font-mono">MIN_$:</span>
                             <input
                                 type="number"
                                 value={threshold}
@@ -124,7 +124,7 @@ export function WhaleFeedPopover() {
                     {/* Scroll container */}
                     <div className="max-h-[380px] overflow-y-auto font-mono scrollbar-thin scrollbar-thumb-primary/20 scrollbar-track-black">
                         {filteredTrades.length === 0 ? (
-                            <div className="text-center text-primary/50 py-10 text-xs blink-cursor">
+                            <div className="text-center text-primary/65 py-10 text-xs blink-cursor">
                                 &gt; SCANNING_FOR_WHALES...
                             </div>
                         ) : (
@@ -148,7 +148,7 @@ export function WhaleFeedPopover() {
                                                 >
                                                     {trade.side} {trade.outcome}
                                                 </Badge>
-                                                <span className="text-[10px] text-primary/50">
+                                                <span className="text-[10px] text-primary/65">
                                                     {new Date(trade.timestamp).toLocaleTimeString()}
                                                 </span>
                                             </div>
@@ -164,7 +164,7 @@ export function WhaleFeedPopover() {
                                             {/* Row 3: Price + Value */}
                                             <div className="flex items-center justify-between text-xs">
                                                 <div className="flex items-center gap-1">
-                                                    <span className="text-primary/50">Price:</span>
+                                                    <span className="text-primary/65">Price:</span>
                                                     <span
                                                         className={`${trade.price > 0.5
                                                             ? "text-primary"
@@ -175,7 +175,7 @@ export function WhaleFeedPopover() {
                                                     </span>
                                                 </div>
                                                 <div className="flex items-center gap-1 font-bold">
-                                                    <span className="text-primary/50">Value:</span>
+                                                    <span className="text-primary/65">Value:</span>
                                                     <span className="text-primary">
                                                         ${(trade.size * trade.price).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                                     </span>

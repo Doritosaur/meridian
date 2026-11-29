@@ -1,12 +1,13 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { useRouter } from 'next/navigation';
 import maplibregl from 'maplibre-gl';
+import { eventPath, getEventKey } from '@/lib/routes';
 import { useMarketStore, type DisplayMarket } from "../store/marketStore";
 import { useSplitViewStore } from "../store/splitViewStore";
 import { useSignalStore, type Signal, SIGNAL_TYPES } from "../store/signalStore";
 import { getMarketCoordinates } from "../utils/GeoMapper";
 import { isCountryInZone } from "../utils/ZoneMapping";
 
-import ClusterWorker from '../workers/cluster.worker?worker';
 // Map click now navigates to EventList instead of opening MarketDetailPanel
 import { getTooltipHtml, getSignalTooltipHtml } from '../utils/mapHelpers';
 
@@ -28,6 +29,12 @@ type MapWithTooltip = maplibregl.Map & {
     _currentTooltip?: maplibregl.Popup | null;
 };
 
+/** Heatmap layers need renderable float or half-float color buffers (WebGL2 extensions). */
+function canRenderHeatmaps(gl: WebGL2RenderingContext | WebGLRenderingContext | null | undefined): boolean {
+    if (!gl) return false;
+    return !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
+}
+
 export function MapController() {
     const marketMap = useMarketStore(s => s.marketMap);
     const pinnedIds = useMarketStore(s => s.pinnedIds);
@@ -37,18 +44,15 @@ export function MapController() {
 
     const hoveredEventId = useSplitViewStore(s => s.hoveredEventId);
     const setHovered = useSplitViewStore(s => s.setHovered);
-    const setSelected = useSplitViewStore(s => s.setSelected);
+    const router = useRouter();
     const setMapBounds = useSplitViewStore(s => s.setMapBounds);
     const setZoom = useSplitViewStore(s => s.setZoom);
     const setVisibleEventIds = useSplitViewStore(s => s.setVisibleEventIds);
     const geoFilter = useSplitViewStore(s => s.geoFilter);
 
     const handleMarketClick = useCallback((marketData: DisplayMarket) => {
-        setSelected(marketData.conditionId);
-        window.dispatchEvent(new CustomEvent('map-event-selected', {
-            detail: { conditionId: marketData.conditionId }
-        }));
-    }, [setSelected]);
+        router.push(eventPath(getEventKey(marketData)));
+    }, [router]);
 
     // Map refs
     const mapContainerRef = useRef<HTMLDivElement>(null);
@@ -99,9 +103,15 @@ export function MapController() {
 
 
             // 1. Heatmap (Volume-Weighted Activity)
-            // 1. Heatmap (Volume-Weighted Activity)
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            map.addLayer(HEATMAP_LAYER as any);
+            // Heatmaps render into a float/half-float framebuffer. GPUs without that support throw
+            // "Framebuffer is not complete", so the heatmap layers are skipped there.
+            const heatmapSupported = canRenderHeatmaps(map.painter?.context?.gl ?? map.getCanvas().getContext('webgl2'));
+            if (heatmapSupported) {
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                map.addLayer(HEATMAP_LAYER as any);
+            } else {
+                console.warn('Heatmap layers disabled: this GPU/browser cannot render to float textures.');
+            }
 
 
 
@@ -134,8 +144,10 @@ export function MapController() {
             map.addLayer(SIGNAL_LABELS_LAYER as any);
 
             // Signal Heatmap Layer (intensity visualization)
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            map.addLayer(SIGNAL_HEATMAP_LAYER as any, 'signal-pulse'); // Insert before pulse layer
+            if (heatmapSupported) {
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                map.addLayer(SIGNAL_HEATMAP_LAYER as any, 'signal-pulse'); // Insert before pulse layer
+            }
 
             // Interactions
 
@@ -289,8 +301,7 @@ export function MapController() {
 
     // Worker Initialization
     useEffect(() => {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const worker = new (ClusterWorker as any)();
+        const worker = new Worker(new URL('../workers/cluster.worker.ts', import.meta.url), { type: 'module' });
         workerRef.current = worker;
 
         worker.onmessage = (e: MessageEvent) => {
@@ -497,6 +508,24 @@ export function MapController() {
             window.removeEventListener('flyToLocation', handleSignalFlyTo as EventListener);
         };
     }, [flyTo]);
+
+    // Keep the canvas sized when the side panel is dragged/collapsed (window resize alone isn't enough)
+    useEffect(() => {
+        const el = mapContainerRef.current;
+        if (!el) return;
+        const ro = new ResizeObserver(([entry]) => {
+            // A 0x0 canvas makes WebGL framebuffers (heatmap) incomplete, so skip hidden/collapsed states
+            const { width, height } = entry.contentRect;
+            if (width < 1 || height < 1) return;
+            try {
+                mapRef.current?.resize();
+            } catch (err) {
+                console.warn('Map resize failed:', err);
+            }
+        });
+        ro.observe(el);
+        return () => ro.disconnect();
+    }, []);
 
     return (
         <div className="w-full h-full bg-neutral-950 relative overflow-hidden">

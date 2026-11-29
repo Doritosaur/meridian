@@ -64,7 +64,7 @@ export function FilterBar() {
                     variant="outline"
                     className={`
                         h-7 text-xs px-3
-                        border-primary/50 text-primary/50 bg-black/80 backdrop-blur-md hover:bg-primary/10 hover:text-primary
+                        border-primary/50 text-primary/65 bg-black/80 backdrop-blur-md hover:bg-primary/10 hover:text-primary
                         data-[state=open]:bg-primary/10 data-[state=open]:text-primary
                         ${activeFilterCount > 0 ? 'bg-primary/20 shadow-[0_0_10px_rgba(0,255,159,0.3)]' : ''}
                     `}
@@ -110,7 +110,7 @@ export function FilterBar() {
                                 onValueChange={(vals) => setMinVolume(vals[0])}
                                 className="w-full"
                             />
-                            <div className="flex justify-between text-[10px] text-primary/40 font-mono">
+                            <div className="flex justify-between text-[10px] text-primary/60 font-mono">
                                 <span>$0</span>
                                 <span>$1M+</span>
                             </div>
@@ -145,7 +145,7 @@ export function FilterBar() {
                                 {selectedTags.size > 0 && (
                                     <button
                                         onClick={clearTags}
-                                        className="text-[10px] font-mono text-primary/50 hover:text-primary px-1"
+                                        className="text-[10px] font-mono text-primary/65 hover:text-primary px-1"
                                     >
                                         Clear Tags
                                     </button>
@@ -173,7 +173,7 @@ export function FilterBar() {
                                     )
                                 })}
                                 {tagCounts.length === 0 && (
-                                    <span className="text-xs text-primary/30 italic">No tags available for current selection</span>
+                                    <span className="text-xs text-primary/55 italic">No tags available for current selection</span>
                                 )}
                             </div>
                         </div>

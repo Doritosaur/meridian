@@ -1,2 +1,3 @@
 export { usePinToggle } from './usePinToggle';
-export { useEventGroups, usePinnedEventGroups, type EventGroup } from './useEventGroups';
+export { useEventGroups, usePinnedEventGroups, useEventGroup, type EventGroup } from './useEventGroups';
+export { useHotkeys } from './useHotkeys';

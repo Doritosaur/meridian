@@ -84,6 +84,8 @@ interface SignalState {
 
     // Actions
     addSignal: (signal: Signal) => void;
+    /** Merge backfilled/historical signals (deduped by id, newest first). Does not trigger the "new" animation. */
+    mergeSignals: (signals: Signal[]) => void;
     updateRegion: (regionId: string, state: Partial<RegionState>) => void;
     setTypeFilter: (type: SignalType, enabled: boolean) => void;
     setMinSeverity: (severity: Severity) => void;
@@ -114,7 +116,23 @@ export const useSignalStore = create<SignalState>((set, get) => ({
         regions: new Set()
     },
 
+    mergeSignals: (incoming) => set((state) => {
+        const known = new Set(state.signals.map(s => s.id));
+        const fresh = incoming
+            .filter(s => s && s.id && !known.has(s.id))
+            .map(s => ({ ...s, metadata: s.metadata ?? {} }));
+        if (fresh.length === 0) return {};
+        const merged = [...state.signals, ...fresh]
+            .sort((a, b) => b.timestamp - a.timestamp)
+            .slice(0, MAX_SIGNALS);
+        return { signals: merged };
+    }),
+
     addSignal: (signal) => set((state) => {
+        // Ignore replays (reconnect backfill can overlap live pushes)
+        if (state.signals.some(s => s.id === signal.id)) return {};
+        if (!signal.metadata) signal.metadata = {};
+
         // Add to signals array, cap at MAX_SIGNALS
         const newSignals = [signal, ...state.signals].slice(0, MAX_SIGNALS);
 

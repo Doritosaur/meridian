@@ -194,6 +194,37 @@ export function initializeWebSockets(server) {
             }
         });
 
+        // Backfill recent signals so a fresh page load / reconnect doesn't start empty.
+        // Signals are persisted by SignalEngine but were only ever pushed live.
+        socket.on('get_signals', async (data) => {
+            const windowMs = Math.min(Math.max(Number(data?.windowMs) || 120000, 60000), 3600000);
+            try {
+                const rows = await marketRegistry.getRecentSignals(100, { since: Date.now() - windowMs });
+                const signals = rows.map((r) => {
+                    let metadata = r.metadata;
+                    if (typeof metadata === 'string') {
+                        try { metadata = JSON.parse(metadata); } catch { metadata = {}; }
+                    }
+                    const lat = r.lat == null ? null : Number(r.lat);
+                    const lng = r.lng == null ? null : Number(r.lng);
+                    return {
+                        id: r.signal_id,
+                        type: r.type,
+                        severity: r.severity,
+                        conditionId: r.condition_id ?? null,
+                        region: r.region,
+                        coordinates: Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : null,
+                        value: Number(r.value),
+                        metadata: metadata || {},
+                        timestamp: new Date(r.created_at).getTime(),
+                    };
+                });
+                socket.emit('signals_response', { signals });
+            } catch (err) {
+                console.error('Error fetching recent signals:', err);
+            }
+        });
+
         socket.on('toggle_pin', async (data) => {
             const userId = socket.user?.id;
             const { conditionId } = data || {};

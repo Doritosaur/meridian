@@ -1,10 +1,13 @@
-// Local development uses the Vite same-origin proxy. Hosted builds (e.g. Vercel)
-// must set VITE_API_URL to the backend URL.
-export const API_BASE_URL = import.meta.env.VITE_API_URL?.replace(/\/$/, '') || '';
-if (import.meta.env.PROD && !API_BASE_URL) {
-    console.error('VITE_API_URL is not set: API and websocket requests will go to this origin and fail.');
+// REST calls use same-origin /api/*, proxied to the backend by next.config.ts rewrites.
+export const API_BASE_URL = '';
+
+// socket.io connects straight to the backend (hosts like Vercel can't proxy WebSockets).
+// Set NEXT_PUBLIC_API_URL for hosted builds; locally it falls back to the dev backend.
+const rawSocketUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, '');
+if (process.env.NODE_ENV === 'production' && !rawSocketUrl && typeof window !== 'undefined') {
+    console.error('NEXT_PUBLIC_API_URL is not set: websocket will target this origin and fail.');
 }
-export const SOCKET_URL = API_BASE_URL || '/';
+export const SOCKET_URL = rawSocketUrl || 'http://localhost:3000';
 
 // === MAP COLORS CONFIGURATION ===
 export const MAP_COLORS = {

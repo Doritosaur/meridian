@@ -79,7 +79,7 @@ export function MarketSearch({ onSelectMarket }: MarketSearchProps) {
         <div ref={containerRef} className="relative">
             {/* Search Input with Icon */}
             <div className="relative flex items-center">
-                <Search className="absolute left-3 w-4 h-4 text-primary/50 pointer-events-none" />
+                <Search className="absolute left-3 w-4 h-4 text-primary/65 pointer-events-none" />
                 <Input
                     ref={inputRef}
                     type="text"
@@ -90,7 +90,7 @@ export function MarketSearch({ onSelectMarket }: MarketSearchProps) {
                     }}
                     onFocus={() => setIsOpen(true)}
                     placeholder="Search events..."
-                    className="h-7 w-52 pl-9 pr-8 bg-black border-2 border-primary/50 hover:border-primary focus-visible:border-primary text-primary placeholder:text-primary/30 font-mono"
+                    className="h-7 w-52 pl-9 pr-8 bg-black border-2 border-primary/50 hover:border-primary focus-visible:border-primary text-primary placeholder:text-primary/55 font-mono"
                 />
                 {query && (
                     <button
@@ -98,7 +98,7 @@ export function MarketSearch({ onSelectMarket }: MarketSearchProps) {
                             setQuery('');
                             inputRef.current?.focus();
                         }}
-                        className="absolute right-3 text-primary/50 hover:text-primary transition-colors"
+                        className="absolute right-3 text-primary/65 hover:text-primary transition-colors"
                     >
                         <X className="w-3 h-3" />
                     </button>
@@ -119,7 +119,7 @@ export function MarketSearch({ onSelectMarket }: MarketSearchProps) {
                                     {item.representative.eventSlug || item.representative.slug}
                                 </div>
                                 {item.count > 1 && (
-                                    <div className="text-[10px] text-primary/50 border border-primary/30 px-1 rounded bg-primary/5 shrink-0">
+                                    <div className="text-[10px] text-primary/65 border border-primary/30 px-1 rounded bg-primary/5 shrink-0">
                                         {item.count} MKTS
                                     </div>
                                 )}
@@ -132,7 +132,7 @@ export function MarketSearch({ onSelectMarket }: MarketSearchProps) {
             {/* No Results */}
             {isOpen && query.trim().length >= 2 && results.length === 0 && (
                 <div className="absolute top-full left-0 right-0 mt-1 bg-black border-2 border-primary/50 px-3 py-4 text-center z-50">
-                    <span className="text-xs text-primary/50 font-mono">No markets found</span>
+                    <span className="text-xs text-primary/65 font-mono">No markets found</span>
                 </div>
             )}
         </div>

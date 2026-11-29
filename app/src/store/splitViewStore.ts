@@ -23,9 +23,8 @@ export function getGeoLevelFromZoom(zoom: number): GeoLevel {
 }
 
 interface SplitViewState {
-    // Bidirectional sync state
+    // Map <-> list hover sync (selection now lives in the URL: /event/[slug])
     hoveredEventId: string | null;
-    selectedEventId: string | null;
 
     // Map viewport
     mapBounds: MapBounds | null;
@@ -45,7 +44,6 @@ interface SplitViewState {
 
     // Actions
     setHovered: (id: string | null) => void;
-    setSelected: (id: string | null) => void;
     setMapBounds: (bounds: MapBounds | null) => void;
     setVisibleEventIds: (ids: string[]) => void;
     setZoom: (zoom: number) => void;
@@ -61,7 +59,6 @@ interface SplitViewState {
 export const useSplitViewStore = create<SplitViewState>((set) => ({
     // Initial state
     hoveredEventId: null,
-    selectedEventId: null,
     mapBounds: null,
     visibleEventIds: [],
     zoom: 2,
@@ -75,7 +72,6 @@ export const useSplitViewStore = create<SplitViewState>((set) => ({
 
     // Actions
     setHovered: (id) => set({ hoveredEventId: id }),
-    setSelected: (id) => set({ selectedEventId: id }),
     setMapBounds: (bounds) => set({ mapBounds: bounds }),
     setVisibleEventIds: (ids) => set({ visibleEventIds: ids }),
     setZoom: (zoom) => set({ zoom, geoLevel: getGeoLevelFromZoom(zoom) }),

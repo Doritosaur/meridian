@@ -41,7 +41,7 @@ export function PinnedFeed() {
             {/* Scroll container */}
             <div className="flex-1 overflow-y-auto w-full font-mono scrollbar-thin scrollbar-thumb-primary/20 scrollbar-track-black">
                 {pinnedEvents.length === 0 ? (
-                    <div className="text-center text-primary/50 py-10 text-xs blink-cursor">
+                    <div className="text-center text-primary/65 py-10 text-xs blink-cursor">
                         &gt; AWAITING_PINNED_TARGETS...
                     </div>
                 ) : (
@@ -70,12 +70,12 @@ export function PinnedFeed() {
                                             <div className="flex items-center gap-2 mt-1 text-[10px]">
                                                 <div className="flex items-center gap-2 text-primary/70">
                                                     <span className="font-bold text-primary">{formatMoney(event.totalVolume)}</span>
-                                                    <span className="opacity-50 text-[9px] uppercase">VOL</span>
+                                                    <span className="opacity-50 text-[10px] uppercase">VOL</span>
                                                 </div>
-                                                <span className="text-primary/30">|</span>
+                                                <span className="text-primary/55">|</span>
                                                 <div className="flex items-center gap-2 text-primary/70">
                                                     <span className="font-bold text-primary">{formatMoney(event.totalLiquidity)}</span>
-                                                    <span className="opacity-50 text-[9px] uppercase">LIQ</span>
+                                                    <span className="opacity-50 text-[10px] uppercase">LIQ</span>
                                                 </div>
                                             </div>
                                         </div>

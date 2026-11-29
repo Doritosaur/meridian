@@ -16,6 +16,14 @@ export interface Trade {
     image?: string;
 }
 
+export interface PriceTick {
+    assetId: string;
+    price: number;
+    timestamp: number;
+}
+
+export const HISTORY_LIMIT = 240;
+
 export interface DisplayMarket {
     conditionId: string;
     question: string;
@@ -58,8 +66,8 @@ interface MarketState {
     recentlyUpdated: Map<string, { timestamp: number; direction: 'up' | 'down' }>;
 
     setSnapshot: (markets: DisplayMarket[]) => void;
-    updatePrice: (assetId: string, price: number, timestamp: number) => void;
-    addTrade: (trade: Trade) => void;
+    /** Applies a buffered batch of ticks/trades in a single state update (one Map copy, not one per tick). */
+    applyBatch: (prices: PriceTick[], trades: Trade[]) => void;
     togglePin: (conditionId: string) => void;
     setPinnedIds: (conditionIds: string[]) => void;
     syncPin: (conditionId: string, isPinned: boolean) => void;
@@ -69,6 +77,8 @@ interface MarketState {
     clearStaleUpdates: () => void;
 
     assetIdMap: Map<string, string>; // assetId -> conditionId
+    titleMap: Map<string, string>; // slug / question / eventSlug -> conditionId (for trade matching)
+    lastUpdate: number; // ms timestamp of the last applied batch or snapshot
     isInitialized: boolean;
     structureVersion: number;
 }
@@ -86,12 +96,15 @@ export const useMarketStore = create<MarketState>((set) => ({
     recentlyUpdated: new Map(),
 
     assetIdMap: new Map<string, string>(),
+    titleMap: new Map<string, string>(),
+    lastUpdate: 0,
     isInitialized: false,
     structureVersion: 0,
 
     setSnapshot: (markets) => set((state) => {
         const newMap = new Map(state.marketMap);
         const newAssetIdMap = new Map(state.assetIdMap);
+        const newTitleMap = new Map(state.titleMap);
         const now = Date.now();
         const firstLoad = !state.isInitialized;
 
@@ -114,99 +127,83 @@ export const useMarketStore = create<MarketState>((set) => ({
             });
             if (m.yesAssetId) newAssetIdMap.set(m.yesAssetId, m.conditionId);
             if (m.noAssetId) newAssetIdMap.set(m.noAssetId, m.conditionId);
+            newTitleMap.set(m.slug, m.conditionId);
+            newTitleMap.set(m.question, m.conditionId);
+            if (m.eventSlug) newTitleMap.set(m.eventSlug, m.conditionId);
         });
 
         return {
             marketMap: newMap,
             assetIdMap: newAssetIdMap,
+            titleMap: newTitleMap,
+            lastUpdate: now,
             isInitialized: true,
             structureVersion: state.structureVersion + 1
         };
     }),
 
-    updatePrice: (assetId, price, timestamp) => set((state) => {
-        // Fast O(1) Lookup
-        const conditionId = state.assetIdMap.get(assetId);
-        if (!conditionId) return {}; // Not tracking this asset
+    applyBatch: (prices, trades) => set((state) => {
+        if (prices.length === 0 && trades.length === 0) return {};
 
-        // Get market
-        const market = state.marketMap.get(conditionId);
-        if (!market) return {}; // Should not happen if maps are synced
+        const newMap = new Map(state.marketMap);
+        const now = Date.now();
+        let recentlyUpdated = state.recentlyUpdated;
+        let touched = false;
 
-        // Determine if YES or NO asset
-        let updated = false;
-        let newMarket = market;
-        let direction: 'up' | 'down' = 'up';
+        for (const { assetId, price, timestamp } of prices) {
+            const conditionId = state.assetIdMap.get(assetId);
+            if (!conditionId) continue;
+            const market = newMap.get(conditionId);
+            if (!market) continue;
 
-        if (market.yesAssetId === assetId) {
-            if (market.yesPrice !== price) {
-                direction = price > market.yesPrice ? 'up' : 'down';
-                newMarket = {
+            const isYes = market.yesAssetId === assetId;
+            const isNo = market.noAssetId === assetId;
+            if (!isYes && !isNo) continue;
+            const prev = isYes ? market.yesPrice : market.noPrice;
+            if (prev === price) continue;
+
+            const next: DisplayMarket = isYes
+                ? {
                     ...market,
                     yesPrice: price,
                     lastTradeTime: timestamp,
-                    history: [...market.history, { time: timestamp, price }]
-                };
-                if (newMarket.history.length > 50) newMarket.history.shift();
-                updated = true;
-            }
-        } else if (market.noAssetId === assetId) {
-            if (market.noPrice !== price) {
-                direction = price > market.noPrice ? 'up' : 'down';
-                newMarket = {
-                    ...market,
-                    noPrice: price,
-                    lastTradeTime: timestamp
-                };
-                updated = true;
-            }
+                    history: [...market.history, { time: timestamp, price }].slice(-HISTORY_LIMIT),
+                }
+                : { ...market, noPrice: price, lastTradeTime: timestamp };
+            newMap.set(conditionId, next);
+
+            if (recentlyUpdated === state.recentlyUpdated) recentlyUpdated = new Map(state.recentlyUpdated);
+            recentlyUpdated.set(conditionId, { timestamp: now, direction: price > prev ? 'up' : 'down' });
+            touched = true;
         }
 
-        if (updated) {
-            const newMap = new Map(state.marketMap);
-            newMap.set(conditionId, newMarket);
-
-            // Track for animation pulse
-            const newRecentlyUpdated = new Map(state.recentlyUpdated);
-            newRecentlyUpdated.set(conditionId, { timestamp: Date.now(), direction });
-
-            return { marketMap: newMap, recentlyUpdated: newRecentlyUpdated };
-        }
-
-        return {};
-    }),
-
-    addTrade: (trade) => set((state) => {
-        const newTrades = [trade, ...state.recentTrades].slice(0, 1000);
-
-        let newPinnedTrades = state.pinnedTrades;
-
-        // Find market to update lastTradeTime
-        const newMap = new Map(state.marketMap);
-
-        // Try to find market by title/slug match
-        const market = Array.from(state.marketMap.values()).find(m =>
-            m.slug === trade.marketTitle ||
-            m.question === trade.marketTitle ||
-            m.eventSlug === trade.marketTitle
-        );
-
-        if (market) {
-            const updatedMarket = {
-                ...market,
-                lastTradeTime: Date.now()
-            };
-            newMap.set(market.conditionId, updatedMarket);
-
-            if (state.pinnedIds.has(market.conditionId)) {
-                newPinnedTrades = [trade, ...state.pinnedTrades].slice(0, 1000);
+        let recentTrades = state.recentTrades;
+        let pinnedTrades = state.pinnedTrades;
+        if (trades.length > 0) {
+            // Newest first
+            const newestFirst = [...trades].reverse();
+            const enriched: Trade[] = [];
+            for (const trade of newestFirst) {
+                const conditionId = state.titleMap.get(trade.marketTitle);
+                const market = conditionId ? newMap.get(conditionId) : undefined;
+                if (market) {
+                    newMap.set(market.conditionId, { ...market, lastTradeTime: now });
+                    touched = true;
+                    if (state.pinnedIds.has(market.conditionId)) {
+                        pinnedTrades = [trade, ...pinnedTrades].slice(0, 1000);
+                    }
+                }
+                enriched.push(trade);
             }
+            recentTrades = [...enriched, ...state.recentTrades].slice(0, 1000);
         }
 
         return {
-            recentTrades: newTrades,
-            pinnedTrades: newPinnedTrades,
-            marketMap: newMap
+            marketMap: touched ? newMap : state.marketMap,
+            recentlyUpdated,
+            recentTrades,
+            pinnedTrades,
+            lastUpdate: now,
         };
     }),
 

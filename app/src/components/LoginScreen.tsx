@@ -4,7 +4,6 @@ import { Key, User as UserIcon, ChevronRight } from 'lucide-react';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { TerminalCard } from './ui/terminal-card';
-import { CRTEffect } from './ui/crt-effect';
 import { API_BASE_URL } from '../config';
 
 export function LoginScreen() {
@@ -63,7 +62,6 @@ export function LoginScreen() {
 
     return (
         <div className="flex flex-col items-center justify-center min-h-screen bg-black text-primary font-mono relative overflow-hidden selection:bg-primary selection:text-black">
-            <CRTEffect />
 
             <div className="z-10 w-full max-w-md">
                 <TerminalCard title="MERIDIAN_NODE" subTitle="LOGIN_SHELL">
@@ -88,7 +86,7 @@ export function LoginScreen() {
                                     placeholder="USER_ID"
                                     value={username}
                                     onChange={e => setUsername(e.target.value)}
-                                    className="pl-10 bg-black border-primary/50 text-primary placeholder:text-primary/30 rounded-none focus:border-primary focus:ring-0 h-10 font-mono"
+                                    className="pl-10 bg-black border-primary/50 text-primary placeholder:text-primary/55 rounded-none focus:border-primary focus:ring-0 h-10 font-mono"
                                     required
                                     disabled={isLoading}
                                 />
@@ -104,7 +102,7 @@ export function LoginScreen() {
                                     placeholder="PASSWORD"
                                     value={password}
                                     onChange={e => setPassword(e.target.value)}
-                                    className="pl-10 bg-black border-primary/50 text-primary placeholder:text-primary/30 rounded-none focus:border-primary focus:ring-0 h-10 font-mono"
+                                    className="pl-10 bg-black border-primary/50 text-primary placeholder:text-primary/55 rounded-none focus:border-primary focus:ring-0 h-10 font-mono"
                                     required
                                     disabled={isLoading}
                                 />

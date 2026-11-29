@@ -44,7 +44,7 @@ const numericValue = (value: number | string | undefined): number =>
 
 
 export const formatMoney = (amount: number) => {
-    if (!amount) return '$0';
+    if (!amount || !Number.isFinite(amount)) return '$0';
     if (amount >= 1000000) return `$${(amount / 1000000).toFixed(1)}M`;
     if (amount >= 1000) return `$${(amount / 1000).toFixed(1)}K`;
     return `$${Math.round(amount)}`;

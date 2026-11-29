@@ -3,6 +3,9 @@
  * Shows filtered signals with severity-based styling and fly-to-location functionality
  */
 import { useState, useMemo, useEffect } from 'react';
+import Link from 'next/link';
+import { useMarketStore } from '../store/marketStore';
+import { eventPath, getEventKey } from '@/lib/routes';
 import {
     useSignalStore,
     SIGNAL_TYPES,
@@ -28,7 +31,7 @@ import {
 } from './ui/popover';
 
 // Signal type icons and colors
-const SIGNAL_CONFIG: Record<SignalType, { icon: typeof Zap, color: string, label: string }> = {
+export const SIGNAL_CONFIG: Record<SignalType, { icon: typeof Zap, color: string, label: string }> = {
     [SIGNAL_TYPES.VOLUME_ANOMALY]: {
         icon: TrendingUp,
         color: 'text-blue-400 bg-blue-400/20',
@@ -94,10 +97,11 @@ interface SignalItemProps {
     onFlyTo?: (lat: number, lng: number) => void;
 }
 
-function SignalItem({ signal, isNew, onFlyTo }: SignalItemProps) {
+export function SignalItem({ signal, isNew, onFlyTo }: SignalItemProps) {
     const config = SIGNAL_CONFIG[signal.type];
     const Icon = config.icon;
     const severityColor = SEVERITY_COLORS[signal.severity];
+    const market = useMarketStore(s => (signal.conditionId ? s.marketMap.get(signal.conditionId) : undefined));
 
     const handleClick = () => {
         if (signal.coordinates && onFlyTo) {
@@ -110,7 +114,7 @@ function SignalItem({ signal, isNew, onFlyTo }: SignalItemProps) {
             className={`
                 p-3 border-l-2 ${severityColor} bg-black/50 
                 cursor-pointer hover:bg-primary/10 transition-all
-                ${isNew ? 'ring-1 ring-primary/50' : ''}
+                ${isNew ? 'ring-1 ring-primary/50 signal-in' : ''}
             `}
             onClick={handleClick}
         >
@@ -124,7 +128,7 @@ function SignalItem({ signal, isNew, onFlyTo }: SignalItemProps) {
                         <Badge variant="outline" className={`text-[10px] ${config.color} border-current`}>
                             {config.label}
                         </Badge>
-                        <span className="text-[10px] text-primary/50 shrink-0">
+                        <span className="text-[10px] text-primary/65 shrink-0">
                             {formatTimeAgo(signal.timestamp)}
                         </span>
                     </div>
@@ -132,6 +136,15 @@ function SignalItem({ signal, isNew, onFlyTo }: SignalItemProps) {
                     <p className="text-xs text-primary/80 mt-1 truncate">
                         {signal.metadata.marketTitle || signal.region}
                     </p>
+                    {market && (
+                        <Link
+                            href={eventPath(getEventKey(market))}
+                            onClick={(e) => e.stopPropagation()}
+                            className="text-[11px] text-primary/70 underline hover:text-primary"
+                        >
+                            View event
+                        </Link>
+                    )}
 
                     <div className="flex items-center justify-between mt-1">
                         <span className="text-sm font-bold text-primary">
@@ -142,7 +155,7 @@ function SignalItem({ signal, isNew, onFlyTo }: SignalItemProps) {
                                 ? 'text-green-400'
                                 : signal.metadata.direction === 'down' || signal.metadata.direction === 'bearish'
                                     ? 'text-red-400'
-                                    : 'text-primary/50'
+                                    : 'text-primary/65'
                                 }`}>
                                 {signal.metadata.direction.toUpperCase()}
                             </span>
@@ -225,7 +238,7 @@ export function SignalFeed() {
                         </PopoverTrigger>
                         <PopoverContent className="w-40 bg-black/95 border border-primary/30 p-2 backdrop-blur-md">
                             <div className="space-y-1">
-                                <div className="text-xs font-bold text-primary/50 px-2 py-1 mb-1">DURATION</div>
+                                <div className="text-xs font-bold text-primary/65 px-2 py-1 mb-1">DURATION</div>
                                 {[2, 5, 10].map(mins => (
                                     <button
                                         key={mins}
@@ -259,7 +272,7 @@ export function SignalFeed() {
                                     <span className="text-xs text-primary uppercase tracking-wider">Filters</span>
                                     <button
                                         onClick={clearFilters}
-                                        className="text-[10px] text-primary/50 hover:text-primary"
+                                        className="text-[10px] text-primary/65 hover:text-primary"
                                     >
                                         Reset
                                     </button>
@@ -280,7 +293,7 @@ export function SignalFeed() {
                                                     px-2 py-0.5 text-[10px] border rounded-none transition
                                                     ${isActive
                                                             ? 'border-primary text-primary bg-primary/20'
-                                                            : 'border-primary/30 text-primary/50 hover:border-primary/50'
+                                                            : 'border-primary/30 text-primary/65 hover:border-primary/50'
                                                         }
                                                 `}
                                                 >
@@ -303,7 +316,7 @@ export function SignalFeed() {
                                                 flex-1 px-2 py-1 text-[10px] uppercase border rounded-none transition
                                                 ${filters.minSeverity === severity
                                                         ? 'border-primary text-primary bg-primary/20'
-                                                        : 'border-primary/30 text-primary/50 hover:border-primary/50'
+                                                        : 'border-primary/30 text-primary/65 hover:border-primary/50'
                                                     }
                                             `}
                                             >
@@ -321,7 +334,7 @@ export function SignalFeed() {
             {/* Signal List */}
             <div className="flex-1 overflow-y-auto custom-scrollbar">
                 {filteredSignals.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center h-full text-primary/40 p-4">
+                    <div className="flex flex-col items-center justify-center h-full text-primary/60 p-4">
                         <AlertTriangle className="w-8 h-8 mb-2" />
                         <p className="text-xs text-center">No signals detected</p>
                         <p className="text-[10px] text-center mt-1">Waiting for market activity...</p>

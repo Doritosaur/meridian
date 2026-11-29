@@ -34,14 +34,14 @@ export function useEventGroups(options: UseEventGroupsOptions = {}) {
         pinnedFirst = true,
     } = options;
 
-    const { marketMap, selectedTags, pinnedIds } = useMarketStore();
-    const {
-        searchQuery,
-        geoFilter,
-        filterToVisibleArea,
-        visibleEventIds,
-        pinnedOnlyFilter,
-    } = useSplitViewStore();
+    const marketMap = useMarketStore(s => s.marketMap);
+    const selectedTags = useMarketStore(s => s.selectedTags);
+    const pinnedIds = useMarketStore(s => s.pinnedIds);
+    const searchQuery = useSplitViewStore(s => s.searchQuery);
+    const geoFilter = useSplitViewStore(s => s.geoFilter);
+    const filterToVisibleArea = useSplitViewStore(s => s.filterToVisibleArea);
+    const visibleEventIds = useSplitViewStore(s => s.visibleEventIds);
+    const pinnedOnlyFilter = useSplitViewStore(s => s.pinnedOnlyFilter);
 
     const eventGroups = useMemo(() => {
         const events = new Map<string, DisplayMarket[]>();
@@ -55,10 +55,10 @@ export function useEventGroups(options: UseEventGroupsOptions = {}) {
 
             // Search filter
             if (filterBySearch && searchQuery) {
-                const query = searchQuery.toLowerCase();
+                const query = searchQuery.trim().toLowerCase();
                 const matches =
-                    m.question.toLowerCase().includes(query) ||
-                    m.slug.toLowerCase().includes(query) ||
+                    (m.question ?? '').toLowerCase().includes(query) ||
+                    (m.slug ?? '').toLowerCase().includes(query) ||
                     (m.eventSlug?.toLowerCase().includes(query) ?? false);
                 if (!matches) return;
             }
@@ -113,8 +113,9 @@ export function useEventGroups(options: UseEventGroupsOptions = {}) {
                 break;
             case 'closingSoon':
                 eventList.sort((a, b) => {
-                    const aEnd = new Date(a.primaryMarket.endDate).getTime();
-                    const bEnd = new Date(b.primaryMarket.endDate).getTime();
+                    // Invalid/missing dates sort last instead of producing NaN (which breaks Array.sort)
+                    const aEnd = new Date(a.primaryMarket.endDate).getTime() || Number.MAX_SAFE_INTEGER;
+                    const bEnd = new Date(b.primaryMarket.endDate).getTime() || Number.MAX_SAFE_INTEGER;
                     return aEnd - bEnd;
                 });
                 break;
@@ -146,7 +147,8 @@ export function useEventGroups(options: UseEventGroupsOptions = {}) {
  * Hook for getting pinned event groups only
  */
 export function usePinnedEventGroups() {
-    const { marketMap, pinnedIds } = useMarketStore();
+    const marketMap = useMarketStore(s => s.marketMap);
+    const pinnedIds = useMarketStore(s => s.pinnedIds);
 
     return useMemo(() => {
         const eventGroups = new Map<string, DisplayMarket[]>();
@@ -168,4 +170,23 @@ export function usePinnedEventGroups() {
             totalLiquidity: markets.reduce((sum, m) => sum + (parseFloat(String(m.liquidity)) || 0), 0),
         })) as EventGroup[];
     }, [marketMap, pinnedIds]);
+}
+
+/** Unfiltered lookup of a single event by its key (event slug or condition id). Used by /event/[slug]. */
+export function useEventGroup(eventKey: string): EventGroup | null {
+    const marketMap = useMarketStore(s => s.marketMap);
+    return useMemo(() => {
+        const markets: DisplayMarket[] = [];
+        marketMap.forEach(m => {
+            if ((m.eventSlug || m.conditionId) === eventKey) markets.push(m);
+        });
+        if (markets.length === 0) return null;
+        return {
+            id: eventKey,
+            markets,
+            primaryMarket: markets[0],
+            totalVolume: markets.reduce((sum, m) => sum + (parseFloat(String(m.volume)) || 0), 0),
+            totalLiquidity: markets.reduce((sum, m) => sum + (parseFloat(String(m.liquidity)) || 0), 0),
+        };
+    }, [marketMap, eventKey]);
 }

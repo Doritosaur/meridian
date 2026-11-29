@@ -6,8 +6,9 @@ import { useAuthStore } from '../store/authStore';
  * Hook for toggling pin state on markets with socket sync
  */
 export function usePinToggle() {
-    const { togglePin, pinnedIds } = useMarketStore();
-    const { user } = useAuthStore();
+    const togglePin = useMarketStore(s => s.togglePin);
+    const pinnedIds = useMarketStore(s => s.pinnedIds);
+    const user = useAuthStore(s => s.user);
     const socket = useAuthStore(state => state.socket);
 
     const toggle = useCallback((conditionId: string) => {

@@ -113,7 +113,7 @@ export function SignalConfigPanel() {
         <Sheet open={isOpen} onOpenChange={setIsOpen}>
             <SheetTrigger asChild>
                 <button
-                    className="p-2 text-primary/50 hover:text-primary hover:bg-primary/10 transition"
+                    className="p-2 text-primary/65 hover:text-primary hover:bg-primary/10 transition"
                     title="Signal Settings"
                 >
                     <Settings className="w-5 h-5" />
@@ -145,7 +145,7 @@ export function SignalConfigPanel() {
                                         flex-1 px-2 py-1.5 text-[10px] uppercase border rounded-none transition
                                         ${filters.minSeverity === severity
                                             ? 'border-primary text-primary bg-primary/20'
-                                            : 'border-primary/30 text-primary/50 hover:border-primary/50'
+                                            : 'border-primary/30 text-primary/65 hover:border-primary/50'
                                         }
                                     `}
                                 >
@@ -171,7 +171,7 @@ export function SignalConfigPanel() {
                                             px-2 py-1.5 text-[10px] border rounded-none transition
                                             ${isActive
                                                 ? 'border-primary text-primary bg-primary/20'
-                                                : 'border-primary/30 text-primary/50 hover:border-primary/50'
+                                                : 'border-primary/30 text-primary/65 hover:border-primary/50'
                                             }
                                         `}
                                     >
